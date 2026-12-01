@@ -23,7 +23,7 @@ window.THEATER_CONFIG = {
   // BGMファイル（mp3推奨・ループ再生）
   bgm: {
     wait: "media/bgm_wait.mp3",                 // 待機・OP：Sangue e fumo a mezzanotte
-    cast: "media/bgm_cast.mp3",                 // 配役決定：The Roman Infiltration
+    cast: "media/bgm_cast.mp3",                 // The Roman Infiltration：エンディングのあと「お疲れ様でした」（締め）と一覧で流す
     reading: "media/bgm_reading.mp3",           // 読み込み・ルール説明・休憩：Genoa at AM
     investigate: "media/bgm_investigate.mp3",   // 調査：The Villa Gambit
     discuss: "media/bgm_discuss.mp3",           // 議論・告解・第3フェーズ：Before The Hammer Falls
@@ -41,7 +41,8 @@ window.THEATER_CONFIG = {
 
   // 映像を流すタイミング
   //   seg   ：章のID（正規表現）
-  //   at    ："start"＝章の最初 / "end"＝章の最後 / それ以外の文字＝その文字を含む段落が出た直後
+  //   at    ："start"＝章の最初 / "end"＝章の最後 / それ以外の文字＝その文字を含む文が出た瞬間
+  //   sound ：映像と一緒に鳴らす sounds の名前（soundDelay で映像の始まりから何ミリ秒後か）
   //   video ：上の videos の名前
   cues: [
     // ジョナEND：章の初め（骸が何ひとつ変わらぬ姿で鎮座）で骸のドリー → 電灯が灯る段落 → 館のあるじが外へ出る段落
@@ -60,8 +61,8 @@ window.THEATER_CONFIG = {
     // ルカが骸を「撃つ／撃たない」を選ぶ章：章の初めから骸のドリー
     { seg: "^CONDITION_B_LUCA_BETWEEN_END$", at: "start", video: "skull_dolly" },
     // 骸を撃つ章：ビアンカ（または託された人）が撃つ「銃口を向ける」段落／ルカが撃つ段落
-    { seg: "^CONDITION_B_KING_DESTROYED_", at: "銃口を向ける", video: "skull_shot" },
-    { seg: "^CONDITION_B_LUCA_SHOOT_END$", at: "撃ち続けた", video: "skull_shot" },
+    { seg: "^CONDITION_B_KING_DESTROYED_", at: "パァン", video: "skull_shot", sound: "gunshot", soundDelay: 1080 },   // 「パァン！」の文で映像、当たる瞬間（1.08秒）に銃声
+    { seg: "^CONDITION_B_LUCA_SHOOT_END$", at: "撃ち続けた", video: "skull_shot", sound: "gunshot", soundDelay: 1080 },
     // 永遠王の骸が破壊されなかったエピローグ（ビアンカの息子リオに別の人格が宿る）：「男の声が聞こえる」段落から最後まで
     { seg: "^EPILOGUE_B_CHILD_JOHN_END$", at: "男の声が聞こえる", video: "eternal_king" }
   ],
@@ -81,7 +82,8 @@ window.THEATER_CONFIG = {
 
   // 効果音
   sounds: {
-    timeUp: "media/chime.mp3"                 // タイマーが0になったとき
+    timeUp: "media/chime.mp3",                // タイマーが0になったとき
+    gunshot: "media/gunshot.wav"              // 銃声（骸が撃たれる映像に合わせて）
   },
 
   // 読み込みの円卓に1枚ずつ置くマスク（maskTake: true の場面）。x,y,w,h は画面に対する%、angle は円卓の中心から見た向き（取られる方向）
@@ -97,15 +99,15 @@ window.THEATER_CONFIG = {
   ],
   // 配役発表：画像は設定書 P1 をそのまま。castHideNames: true でキャラクターの名前は出さず、画像の下にプレイヤー名だけ
   castHideNames: true,
-  // 配役発表に出すキャラクター（この順番で1人ずつ出ます）
+  // 配役発表に出すキャラクター（この順番で1人ずつ出ます）。animal はコントロールの配役の入力欄に出す動物の名前
   characters: [
-    { id: "luca",   name: "ルカ",     image: "media/cover_luca.jpg" },
-    { id: "carlo",  name: "カルロ",   image: "media/cover_carlo.jpg" },
-    { id: "dante",  name: "ダンテ",   image: "media/cover_dante.jpg" },
-    { id: "bianca", name: "ビアンカ", image: "media/cover_bianca.jpg" },
-    { id: "jonah",  name: "ジョナ",   image: "media/cover_jonah.jpg" },
-    { id: "lucia",  name: "ルチア",   image: "media/cover_lucia.jpg" },
-    { id: "biagio", name: "ビアージョ", image: "media/cover_biagio.jpg" }
+    { id: "luca",   name: "ルカ", animal: "イヌ",     image: "media/cover_luca.jpg" },
+    { id: "carlo",  name: "カルロ", animal: "サイ",   image: "media/cover_carlo.jpg" },
+    { id: "dante",  name: "ダンテ", animal: "オットセイ",   image: "media/cover_dante.jpg" },
+    { id: "bianca", name: "ビアンカ", animal: "トラ", image: "media/cover_bianca.jpg" },
+    { id: "jonah",  name: "ジョナ", animal: "ヤギ",   image: "media/cover_jonah.jpg" },
+    { id: "lucia",  name: "ルチア", animal: "ネコ",   image: "media/cover_lucia.jpg" },
+    { id: "biagio", name: "ビアージョ", animal: "スズメ", image: "media/cover_biagio.jpg" }
   ],
 
   // ===== 進行表：上から順にモニターに流れます（コントロールの「次へ」で進む） =====
@@ -118,6 +120,7 @@ window.THEATER_CONFIG = {
   //   still: true … 背景を動かさない・暗くしない（作った背景はこれ） / overlay: 背景の上に重ねる images の名前
   //   timerPos: "right"＝右下（調査の間取り）／"top"＝上（第3フェーズ）／書かない＝真ん中
   //   brightness: その場面の背景の明るさ（無ければ stillBrightness） / drift: true で背景がゆっくり寄っていく
+  //   bgAlt: コントロールのボタンで入れ替えられるもう1つの背景（bgLabel／bgAltLabel はボタンの表示。第3フェーズの地下⇄1階）
   scenes: [
     { type: "loop",   title: "開場・待機", bg: "wait", still: true, brightness: 1, overlay: "title_wait", bgm: "wait" },
     // 1. オープニング：待機の絵から黒を挟まずに OP の1コマ目へ。止めたまま導入の文章 → playFrom の段落から OP が動き出す
@@ -134,7 +137,7 @@ window.THEATER_CONFIG = {
         ]
       } },
     // 2. キャラクター選択・読み込み
-    { type: "cast",   phase: "キャラクター選択", title: "配役発表", bgm: "cast" },
+    { type: "cast",   phase: "キャラクター選択", title: "配役発表", bgm: "" },   // 配役は音楽なし
     { type: "timer",  phase: "キャラクター選択", title: "読み込み", minutes: 15, bg: "masks_base", still: true, maskTake: true, timerPos: "right", bgm: "reading" },   // 0になったらマスクが一斉に取られる
     // 3. ルール説明
     { type: "loop",   title: "ルール説明", bg: "wait", still: true, brightness: 1, drift: true, bgm: "reading",
@@ -167,15 +170,16 @@ window.THEATER_CONFIG = {
     { type: "timer",  phase: "第2フェーズ", title: "議論", minutes: 20, bg: "p2_discuss", still: true, bgm: "discuss" },
     { type: "timer",  phase: "第2フェーズ", title: "告解", minutes: 5,  bg: "p2_discuss", still: true, bgm: "discuss" },
     // 6. 第3フェーズ（地下）
-    { type: "timer",  phase: "第3フェーズ", title: "イベント・休憩", minutes: 10, bg: "p3_discuss", still: true, timerPos: "top", bgm: "reading" },
-    { type: "timer",  phase: "第3フェーズ", title: "調査＆最終議論", minutes: 30, bg: "p3_discuss", still: true, timerPos: "top", bgm: "discuss" },
+    { type: "timer",  phase: "第3フェーズ", title: "イベント・休憩", minutes: 10, bg: "p3_discuss", bgAlt: "p2_discuss", bgLabel: "地下", bgAltLabel: "1階", still: true, timerPos: "top", bgm: "reading" },
+    { type: "timer",  phase: "第3フェーズ", title: "調査＆最終議論", minutes: 30, bg: "p3_discuss", bgAlt: "p2_discuss", bgLabel: "地下", bgAltLabel: "1階", still: true, timerPos: "top", bgm: "discuss" },
     // 7. クライマックスフェーズ
-    { type: "loop",   title: "クライマックスフェーズ", bg: "p3_discuss", still: true, bgm: "idle", showTitle: true },
+    { type: "loop",   title: "クライマックスフェーズ", bg: "p3_discuss", bgAlt: "p2_discuss", bgLabel: "地下", bgAltLabel: "1階", still: true, bgm: "idle", showTitle: true },
     // 8. エンディング
     { type: "ending", title: "エンディング" }
   ],
 
 
   stillBrightness: 1.35, // 作った背景（still: true の場面）の明るさ。1＝そのまま、大きいほど明るい
+  endingAuto: false, // false＝エンディングは段落ごとに止まり、コントロールの「次の段落 →」で進む / true＝自動
   speed: 14 // 1秒あたりに出る文字数（コントロール画面で変更できます）
 };

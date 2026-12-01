@@ -51,6 +51,8 @@ button{min-height:48px;touch-action:manipulation}.survive label{min-height:52px;
 }
 @media print{#mobileBar,#mobileSummary,.tools{display:none!important}main{padding-bottom:0}}
 .embed #mobileBar{display:none!important}.embed main{padding-bottom:24px}
+textarea.msg{width:100%;min-height:92px;border:1px solid #b49b73;border-radius:3px;padding:11px 10px;background:#fff9eb;color:#332c23;font:16px/1.7 "Yu Mincho","Hiragino Mincho ProN",serif;resize:vertical}
+.msg-lead{font:12px/1.6 system-ui;color:#746452;margin:6px 0 0}
 .theater-link{font-size:13px;color:#a8916e;margin:10px 0 0}.theater-link a{color:#c9a24f}
 </style></head><body><main>
 <header class="mast"><div class="kicker">ENDING JUDGMENT · WEB EDITION</div><h1>REQUIEⅢ</h1><p>選択・生存者・犯人の勝敗を入力し、<br>大エンディング → 条件エンディング → 個別エンディング → 最終エピローグの順に判定します。</p></header>
@@ -77,6 +79,11 @@ button{min-height:48px;touch-action:manipulation}.survive label{min-height:52px;
 <div class="field"><label for="killer">犯人（ジョナ）は勝ったか</label><select id="killer"><option value="">未選択</option><option value="no">いいえ（拘束された）</option><option value="yes">はい（3ラウンド逃げ切った）</option></select></div>
 
 </div><p class="hint">レギオン：生存中のルカ・ダンテ・ビアンカ・カルロ・ルチアが各＋1。ルカ／ダンテがビアージョを選ぶと、その1点はヴァルチャーズ側に移動します。「その他」はレギオン側です。犯人勝利時は生存者を自動確定します。</p>
+<fieldset><legend>記入式エンディング（プレイヤーが書いた言葉がエンディングにそのまま出ます）</legend>
+<div class="field"><label for="carloMsg">カルロ｜ビアンカへのメッセージ（カルロ役が記入）</label><textarea id="carloMsg" class="msg" placeholder="例）ビアンカ、リオを頼む。"></textarea><p class="msg-lead" id="carloLead">前に入る一文：判定すると、生死に合わせて自動で入ります。</p></div>
+<div class="field" style="margin-top:14px"><label for="luciaMsg">ルチア｜遺言（ルチアが死亡したときだけ出ます）</label><textarea id="luciaMsg" class="msg" placeholder="一言"></textarea><p class="msg-lead">前に入る一文：「ルチアの遺言が、一言だけ残されていた。」</p></div>
+<p class="hint">「」は付けなくても自動で付きます。空欄のままだとその章は流れません。判定のあとに書き直しても、上映側へ自動で送り直します。</p>
+</fieldset>
 <div id="inputError" role="alert" hidden></div><div class="buttons"><button id="calc">集計してエンディングを表示</button><button class="secondary" id="reset" type="button">初期化</button></div></section>
 <section class="panel result hidden" id="result" aria-live="polite"><h2>Ⅲ. エンディング判定結果</h2><div id="scoreArea"></div><div id="warningArea"></div><div class="view-switch" role="group" aria-label="表示の切り替え"><button type="button" class="secondary" id="viewStory" aria-pressed="true">シナリオ表示（時系列）</button><button type="button" class="secondary" id="viewCards" aria-pressed="false">ID別表示</button></div><p class="theater-link"><a href="control.html" target="requie3-control">🎬 上映コントロールを開く</a>（判定した結果は自動でモニターに送られます）</p><div id="storyArea"></div><div id="endArea" hidden></div>
 <div class="buttons result-actions"><button class="secondary" id="copy" type="button">結果をコピー</button><button class="secondary" id="backInput" type="button">入力に戻る</button><button class="secondary" onclick="window.print()" type="button">印刷</button></div></section>
@@ -131,6 +138,15 @@ const LUCIA_SURVIVED_LINE="犯人がジョナだと睨んでいたルチアは�
 const STORY_LUCA_BETWEEN="犬のマスクの下で、ルカは一人悩んでいた。\n本当の家族、本当の妹であるビアンカに託された願い。\nしかしそれは、同じく本当の家族である父を、裏切ることになるだろう。\n自分にとって、本当に大切にすべきものは何なのか……\nそして、彼は決断した。";
 const STORY_LUCA_SHOOT="ルカは、手にしていた銃で、永遠王の骸を無心で撃ち続けた。\n骨は粉々に砕け、跡形もなく消えた。\nこれで、ビアンカの子どもは救われるはずだ。\n「ごめんよ、父さん。でも、きっとこれも家族のためなんだ」\nこの日、ルカにとっては、得たものも失ったものも多すぎた。\nそれでも家に帰れば、もう一つの家族が待っている。\n生きて帰れればそれでいい。自分には、大切なものがありすぎる。\nルカはそう思うことで、自分を納得させることにした。";
 const STORY_LUCA_SPARE="「すまない、ビアンカ。俺には、父さんを撃てない……許してくれ……」";
+// 記入式の個別エンディング：プレイヤーが書いた言葉の前に、状況に合わせた一文を入れる
+const CARLO_LEAD={
+ dead_alive:"ビアンカの耳に、天国からカルロの声が聞こえた。",
+ dead_dead:"天国で再会したビアンカに、カルロはこう伝えた。",
+ alive_alive:"すべてが終わったあと、カルロはビアンカにこう伝えた。",
+ alive_dead:"カルロはビアンカの墓の前に立ち、静かに語りかけた。"};
+const LUCIA_LEAD="ルチアの遺言が、一言だけ残されていた。";
+const quoteMsg=t=>{t=String(t||"").trim().replace(/^「([\s\S]*)」$/,"$1").trim();return t?"「"+t+"」":"";};
+const msgStory=(lead,msg)=>{const q=quoteMsg(msg);return q?lead+"\n"+q:"";};
 document.getElementById("jsWarning").style.display="none";
 const characters=[["luca","ルカ"],["carlo","カルロ"],["dante","ダンテ"],["bianca","ビアンカ"],["lucia","ルチア"],["biagio","ビアージョ"],["jonah","ジョナ"]];
 const names=Object.fromEntries(characters);
@@ -182,10 +198,10 @@ function splitMain(e){const t=e.story||"";for(const m of STORY_SPLIT[e.id]||[]){
 // 時系列順：大（決着）→ 条件 → 大（その後）→ 個別 → エピローグ
 function buildStory(all){
  const [main,conditions,individual,epilogue]=all.map(a=>a[1]);const segs=[];const m=main[0];const [before,after]=splitMain(m);
- segs.push({id:m.id,text:before});
- conditions.forEach(c=>segs.push({id:c.id,text:c.story||"",choice:c.choice}));
- if(after)segs.push({id:m.id+"（その後）",text:after});
- [...individual,...epilogue].forEach(c=>{if(c.id!=="（未確定）")segs.push({id:c.id,text:c.story||""});else segs.push({id:"最終エピローグ",text:"",pending:true});});
+ segs.push({id:m.id,name:m.name,text:before});
+ conditions.forEach(c=>segs.push({id:c.id,name:c.name,text:c.story||"",choice:c.choice}));
+ if(after)segs.push({id:m.id+"（その後）",name:m.name,cont:true,text:after});
+ [...individual,...epilogue].forEach(c=>{if(c.id!=="（未確定）")segs.push({id:c.id,name:c.name,text:c.story||""});else segs.push({id:"最終エピローグ",text:"",pending:true});});
  return segs;}
 function renderStory(segs){
  const choiceHtml=`<div class="luca-choice"><p>ルカは、永遠王の骸を――<br><small>ルカ役のプレイヤーが選んでください。</small></p><div class="buttons"><button type="button" class="secondary" data-luca-choice="shoot" aria-pressed="${lucaChoice==="shoot"}">撃つ</button><button type="button" class="secondary" data-luca-choice="spare" aria-pressed="${lucaChoice==="spare"}">撃たない</button></div></div>`;
@@ -194,7 +210,7 @@ function renderStory(segs){
  sendToTheater(segs);}
 // 上映コントロール／モニター画面へ、判定したエンディングを自動で送る（同じPCのブラウザ内だけ）
 const theaterCh="BroadcastChannel" in window?new BroadcastChannel("requie3-theater"):null;
-function sendToTheater(segs){const msg={segs:segs.map(g=>({id:g.id,text:g.text||"",pending:!!g.pending})),closing:ENDING_CLOSING,stamp:Date.now()};try{localStorage.setItem("requie3-story",JSON.stringify(msg));}catch(e){}if(theaterCh)theaterCh.postMessage({type:"story",...msg});}
+function sendToTheater(segs){const msg={segs:segs.map(g=>({id:g.id,name:g.name||"",cont:!!g.cont,text:g.text||"",pending:!!g.pending})),closing:ENDING_CLOSING,stamp:Date.now()};try{localStorage.setItem("requie3-story",JSON.stringify(msg));}catch(e){}if(theaterCh)theaterCh.postMessage({type:"story",...msg});}
 function applyView(){$("storyArea").hidden=viewMode!=="story";$("endArea").hidden=viewMode==="story";$("viewStory").setAttribute("aria-pressed",viewMode==="story");$("viewCards").setAttribute("aria-pressed",viewMode!=="story");}
 const REQUIRED=[["loyalty","ルカ｜誰に忠誠を誓ったか"],["carlo","カルロ｜何を選んだか"],["politics","ダンテ｜誰に政略を使ったか"],["bianca","ビアンカ｜子どもを守るための答え"],["trustee","ビアンカ｜誰に託したか"],["luciaGuess","ルチア｜犯人の正体"],["rescued","ビアージョ｜チンピラ救出人数"],["killer","犯人（ジョナ）は勝ったか"]];
 // 未選択の項目があれば、判定せずにエラーを出す
@@ -307,8 +323,12 @@ function calculate(keepScroll){
  // 個別エンディング：指定の分岐以外は追加しない。
  const individual=[];
  individual.push(el(alive("luca")?"LUCA_ALIVE_END":"LUCA_DEAD_END",`ルカ｜${alive("luca")?"生存":"死亡"} END`,alive("luca")?`忠誠相手：${names[loyalty]||"その他"}`:""));
- if(!alive("carlo"))individual.push(el("CARLO_DEAD_END","カルロ｜死亡 END"));
- else if(carlo==="family")individual.push(el(alive("bianca")?"CARLO_FAMILY_BIANCA_ALIVE_END":"CARLO_FAMILY_BIANCA_DEAD_END",`カルロ｜家族を選択・ビアンカ${alive("bianca")?"生存":"死亡"}`));
+ // カルロ：記入式（ビアンカへのメッセージ）。カルロの生死×ビアンカの生死のすべてで出す
+ {const cA=alive("carlo"),bA=alive("bianca");
+  const e=!cA?el("CARLO_DEAD_END","カルロ｜死亡 END",`ビアンカ${bA?"生存":"死亡"}・ビアンカへのメッセージ`)
+   :el(`CARLO_${carlo==="family"?"FAMILY":"INHERIT"}_BIANCA_${bA?"ALIVE":"DEAD"}_END`,`カルロ｜${carlo==="family"?"家族を選択":"レギオンを継ぐ"}・ビアンカ${bA?"生存":"死亡"}`,"ビアンカへのメッセージ");
+  const lead=CARLO_LEAD[(cA?"alive":"dead")+"_"+(bA?"alive":"dead")];$("carloLead").textContent="前に入る一文："+lead;
+  const st=msgStory(lead,val("carloMsg"));if(st)e.story=st;else e.storyNotice="カルロのメッセージが未記入です（空欄なら上映では流れません）。";individual.push(e);}
  const politicsSuccess=alive("dante")&&((faction==="legion"&&politics==="carlo")||(faction==="vultures"&&politics==="biagio"));
  if(!alive("dante"))individual.push(el("DANTE_DEAD_END","ダンテ｜死亡 END"));
  else if(!politicsSuccess)individual.push(el("DANTE_POLITICS_FAIL_END","ダンテ｜政略失敗 END"));
@@ -319,7 +339,7 @@ function calculate(keepScroll){
    null);
  // カルロが継承を選んでも実際にボスにならなければ、ビアンカの該当個別ENDはない。
  for(let i=individual.length-1;i>=0;i--)if(individual[i]===null)individual.splice(i,1);
- if(!alive("lucia"))individual.push(el("LUCIA_DEAD_END","ルチア｜死亡 END"));
+ if(!alive("lucia")){const e=el("LUCIA_DEAD_END","ルチア｜死亡 END","遺言（記入式）");const st=msgStory(LUCIA_LEAD,val("luciaMsg"));if(st)e.story=st;else e.storyNotice="ルチアの遺言が未記入です（空欄なら上映では流れません）。";individual.push(e);}
  else if(faction==="vultures")individual.push(el("LUCIA_VULTURES_END","ルチア｜ヴァルチャーズ勝利 END"));
  else if(main[0].id==="MAIN_B_A_CARLO_END")individual.push(el("LUCIA_CARLO_BOSS_END","ルチア｜カルロがボス END"));
  else if(main[0].id==="MAIN_B_C_DANTE_END")individual.push(el("LUCIA_DANTE_BOSS_END","ルチア｜ダンテがボス END"));
@@ -347,13 +367,14 @@ function calculate(keepScroll){
  document.querySelectorAll("[data-luca-choice]").forEach(b=>b.onclick=()=>{lucaChoice=b.dataset.lucaChoice;calculate(true);const next=viewMode==="story"?[...document.querySelectorAll("#storyArea .seg")].find(e=>/CONDITION_B_LUCA_(SHOOT|SPARE)_END/.test(e.dataset.seg||"")):[...document.querySelectorAll("#endArea .end")].find(e=>/CONDITION_B_LUCA_(SHOOT|SPARE)_END/.test(e.querySelector(".id").textContent));if(next)next.scrollIntoView({behavior:"smooth",block:"start"});});
  if(!keepScroll)$("result").scrollIntoView({behavior:"smooth",block:"start"});
 }
+{let msgT=null;["carloMsg","luciaMsg"].forEach(id=>$(id).addEventListener("input",()=>{clearTimeout(msgT);msgT=setTimeout(()=>{if(!$("result").classList.contains("hidden"))calculate(true);},600);}));}
 $("viewStory").onclick=()=>{viewMode="story";applyView();};
 $("viewCards").onclick=()=>{viewMode="cards";applyView();};
 $("calc").onclick=()=>{lucaChoice=null;carloAttacker=null;calculate();};
 $("mobileCalc").onclick=()=>{lucaChoice=null;carloAttacker=null;calculate();};
 $("mobileTop").onclick=()=>document.querySelector(".input-panel").scrollIntoView({behavior:"smooth",block:"start"});
 $("backInput").onclick=()=>document.querySelector(".input-panel").scrollIntoView({behavior:"smooth",block:"start"});
-$("reset").onclick=()=>{document.querySelectorAll("#survive input").forEach(e=>e.checked=e.dataset.person!=="jonah");updateAliveCount();["loyalty","carlo","politics","bianca","trustee","rescued","killer","luciaGuess"].forEach(x=>$(x).selectedIndex=0);syncKillerVictory();tieWinner="legion";lucaChoice=null;carloAttacker=null;$("luciaShot").checked=false;$("luciaShotWrap").hidden=true;$("result").classList.add("hidden");window.scrollTo({top:0,behavior:"smooth"});};
+$("reset").onclick=()=>{document.querySelectorAll("#survive input").forEach(e=>e.checked=e.dataset.person!=="jonah");updateAliveCount();["loyalty","carlo","politics","bianca","trustee","rescued","killer","luciaGuess"].forEach(x=>$(x).selectedIndex=0);syncKillerVictory();tieWinner="legion";lucaChoice=null;carloAttacker=null;$("luciaShot").checked=false;$("luciaShotWrap").hidden=true;$("carloMsg").value="";$("luciaMsg").value="";$("result").classList.add("hidden");window.scrollTo({top:0,behavior:"smooth"});};
 $("copy").onclick=async()=>{
  const label=$("copy");
  try{

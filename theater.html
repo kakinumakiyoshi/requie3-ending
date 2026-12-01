@@ -95,6 +95,13 @@ video{width:100%;height:100%;object-fit:cover;background:#000}
 @keyframes breathe{50%{opacity:.85}}
 #closing{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1.2em;font-size:clamp(18px,1.9vw,34px);line-height:1.9;letter-spacing:.08em;background:#000}
 #closing img{margin-bottom:1em}
+#endList{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000;text-align:center}
+#endList h2{font-family:Didot,"Bodoni 72",serif;font-weight:400;letter-spacing:.35em;font-size:clamp(20px,2.2vw,40px);color:#c9a86a;margin:0 0 .3em}
+#endList p.sub{font-size:clamp(14px,1.2vw,22px);opacity:.6;letter-spacing:.15em;margin:0 0 1.6em}
+#endList ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.55em;font-size:clamp(18px,1.7vw,32px);letter-spacing:.08em}
+#endList li{opacity:0;transform:translateY(8px);transition:opacity 1.2s,transform 1.2s}
+#endList li.on{opacity:1;transform:none}
+#endList li small{display:block;font-size:.55em;opacity:.45;letter-spacing:.1em;font-family:Didot,"Bodoni 72",serif}
 #black,#blackout{background:#000}
 #start{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0b0907;font-family:system-ui,sans-serif;text-align:center;cursor:pointer}
 #start b{font-size:28px;letter-spacing:.1em;color:#f3d9a0}
@@ -115,13 +122,14 @@ video{width:100%;height:100%;object-fit:cover;background:#000}
 <div class="layer hide serif" id="textLayer"><div id="text"></div></div>
 <div class="layer hide" id="fxLayer"><video id="fxVideo" playsinline></video></div>
 <div class="layer hide serif" id="closing"></div>
+<div class="layer hide serif" id="endList"></div>
 <div class="layer hide" id="black"></div>
 <div class="layer hide" id="blackout"></div>
 <div id="tPaused" hidden>PAUSE</div>
 <div class="layer" id="start"><b>REQUIEⅢ　モニター画面</b><span>このウィンドウをモニターに移動してから、<br>画面をクリックしてください（全画面になり、音が出せるようになります）。</span><span id="mediaState" style="color:#efe6d4">素材を確認中…</span></div>
 
 <script>
-const BUILD="2026-11-27-13";
+const BUILD="2026-11-29-1";
 const C=window.THEATER_CONFIG;const $=id=>document.getElementById(id);
 const ch=new BroadcastChannel("requie3-theater");
 let story=null;
@@ -163,12 +171,15 @@ function duck(on){bgmLevel=on?0.25:1;fadeTo(bgmLevel,800);}
 function playSfx(key){const s=C.sounds&&C.sounds[key];if(!s)return;sfx.src=U(s);sfx.volume=volume;sfx.currentTime=0;sfx.play().catch(()=>{});}
 
 // ---------- 画面 ----------
-const LAYERS=["titleLayer","bgImg","bgLayer","ovImg","maskLayer","castLayer","timerLayer","endWait","endBgA","endBgB","textLayer","fxLayer","closing","black"];
+const LAYERS=["titleLayer","bgImg","bgLayer","ovImg","maskLayer","castLayer","timerLayer","endWait","endBgA","endBgB","textLayer","fxLayer","closing","endList","black"];
 function only(...ids){LAYERS.forEach(id=>$(id).classList.toggle("hide",!ids.includes(id)));}
 function show1(id,on){$(id).classList.toggle("hide",!on);}
 function setBackground(key){
   const v=$("bgVideo");const img=C.images&&C.images[key],vid=C.videos&&C.videos[key];
-  if(vid){if(v.dataset.src!==vid){v.dataset.src=vid;v.src=U(vid);}v.play().catch(()=>{});return "bgLayer";}
+  if(vid){if(v.dataset.src!==vid){v.dataset.src=vid;v.src=U(vid);}
+    const sc_=C.scenes[st.scene]||{};v.loop=!sc_.bgOnce;v.onended=null;
+    if(sc_.bgOnce){v.currentTime=0;v.onended=()=>{if(sc_.showTitle&&C.scenes[st.scene]===sc_)show1("titleLayer",true);};}   // 1回だけ流して最後のコマで止め、終わったら題を出す
+    v.play().catch(()=>{});return "bgLayer";}
   v.pause();if(img){$("bgImg").style.backgroundImage=`url("${U(img)}")`;return "bgImg";}return null;
 }
 const sleep=(ms,r)=>new Promise((res,rej)=>{let acc=0,last=performance.now();(function tick(){if(r!==run)return rej("stop");const now=performance.now();if(!st.paused)acc+=now-last;last=now;if(acc>=ms)return res();requestAnimationFrame(tick);})();});
@@ -187,9 +198,9 @@ function playVideo(key,r){return new Promise((res,rej)=>{const v=$("fxVideo"),sr
 async function showPage(page,r){
   const box=$("text");box.innerHTML="";skipPara=false;
   const lines=[];for(const line of page.split("\n").map(x=>x.trim()).filter(Boolean)){if(/^【/.test(line))lines.push({t:line,h:true});else splitBlocks(line).forEach(b=>lines.push({t:b.t,h:b.line}));}
-  for(const l of lines){if(r!==run)throw"stop";if(st.paused)await waitResume(r);
-    const el=document.createElement("p");el.className="fade"+(l.h?" line":"");el.textContent=l.t;box.appendChild(el);void el.offsetWidth;el.classList.add("in");
-    if(!skipPara)await sleep(700,r);}
+  if(r!==run)throw"stop";if(st.paused)await waitResume(r);
+  const els=lines.map(l=>{const el=document.createElement("p");el.className="fade"+(l.h?" line":"");el.textContent=l.t;box.appendChild(el);return el;});   // 1画面を1枚でまとめて出す
+  void box.offsetWidth;els.forEach(el=>el.classList.add("in"));await sleep(900,r);
   skipPara=false;return lines.map(l=>l.t).join("").length;}
 // →（次の段落）が押されるまで待つ
 const waitNext=r=>new Promise((res,rej)=>{skipPara=false;(function tick(){if(r!==run)return rej("stop");if(skipPara){skipPara=false;return res();}setTimeout(tick,100);})();});
@@ -239,16 +250,18 @@ async function playIntro(sc,i,r){
 }
 
 // ---------- エンディングの背景映像：文字は止めずに後ろで流す。終わったら最後のコマで止めて背景として残す ----------
-const endBg={queue:[],cur:null,slot:"A",base:null,watch:null};
+const endBg={queue:[],cur:null,slot:"A",base:null,watch:null,sounds:{}};
 function endBgPlayNext(){
   const key=endBg.queue.shift();if(!key){endBg.cur=null;duck(false);return;}
   const src=C.videos[key];if(!src){endBgPlayNext();return;}
   const next=endBg.slot==="A"?"B":"A";const v=$("endVid"+next),old=$("endBg"+endBg.slot);
   v.onended=null;v.src=U(src);v.currentTime=0;v.volume=volume;v.loop=false;
   v.onended=()=>{v.onended=null;endBgPlayNext();};v.onerror=()=>{v.onerror=null;endBgPlayNext();};
-  v.play().catch(()=>{});show1("endBg"+next,true);if(old!==$("endBg"+next))show1("endBg"+endBg.slot,false);
+  v.play().catch(()=>{});show1("endBg"+next,true);
+  const sc_=endBg.sounds[key];if(sc_){delete endBg.sounds[key];setTimeout(()=>{if(endBg.cur===key)playSfx(sc_.sound);},sc_.soundDelay||0);}   // 映像に合わせた音（例：当たる瞬間の銃声）
+  if(old!==$("endBg"+next))show1("endBg"+endBg.slot,false);   // 前の映像の層を隠す（残すと止まった最後の絵が次の映像を覆う）
   endBg.slot=next;endBg.cur=key;duck(true);$("textLayer").classList.add("onvid");}
-function endBgQueue(key){endBg.queue.push(key);if(!endBg.cur)endBgPlayNext();}
+function endBgQueue(key,cue){endBg.queue.push(key);if(cue&&cue.sound)endBg.sounds[key]=cue;if(!endBg.cur)endBgPlayNext();}
 function endBgClear(){endBg.queue=[];endBg.cur=null;["A","B"].forEach(k=>{show1("endBg"+k,false);const v=$("endVid"+k);v.onended=null;setTimeout(()=>{if(!endBg.cur)v.pause();},1700);});$("textLayer").classList.remove("onvid");duck(false);}
 // 一時停止に合わせて背景映像も止める
 setInterval(()=>{if(!endBg.cur||st.mode!=="ending")return;const v=$("endVid"+endBg.slot);if(st.paused&&!v.paused)v.pause();else if(!st.paused&&v.paused&&!v.ended)v.play().catch(()=>{});},200);
@@ -281,8 +294,9 @@ function enterScene(i){
   $("text").innerHTML="";timerUpFor=null;
   st.label=(sc.phase?sc.phase+"｜":"")+(sc.title||sc.type);
   const extra=sceneLook(sc);
-  if(sc.type==="loop"){$("ttPhase").textContent=phaseLabel(sc.phase);$("ttTitle").textContent=sc.title||"";only(setBackground(sc.bg),...extra,...(sc.showTitle&&!sc.script?["titleLayer"]:[]));setBgm(sc.bgm||"");if(sc.script)playScript(sc,r);}
-  else if(sc.type==="timer"){only(setBackground(sc.bg),...extra,"timerLayer");$("tPhase").textContent=phaseLabel(sc.phase);$("tTitle").textContent=sc.title||"";setBgm(sc.bgm||"");renderTimer();}
+  const bgKey=(show&&show.bgAlt&&sc.bgAlt)?sc.bgAlt:sc.bg;
+  if(sc.type==="loop"){$("ttPhase").textContent=phaseLabel(sc.phase);$("ttTitle").textContent=sc.title||"";only(setBackground(bgKey),...extra,...(sc.showTitle&&!sc.script&&!sc.bgOnce?["titleLayer"]:[]));setBgm(sc.bgm||"");if(sc.script)playScript(sc,r);}
+  else if(sc.type==="timer"){only(setBackground(bgKey),...extra,"timerLayer");$("tPhase").textContent=phaseLabel(sc.phase);$("tTitle").textContent=sc.title||"";setBgm(sc.bgm||"");renderTimer();}
   else if(sc.type==="cast"){only("castLayer");setBgm(sc.bgm||"");castReveal(r);}
   else if(sc.type==="video"&&sc.intro){playIntro(sc,i,r);}
   else if(sc.type==="video"){only("black");setBgm("",true);(async()=>{try{await sleep(700,r);await playVideo(sc.video,r);if(sc.autoNext)send("sceneDone",{scene:i});}catch(e){}})();}
@@ -377,20 +391,37 @@ async function playEnding(){
       const cues=cuesFor(seg);skipSeg=false;
       // 章が変わったら背景を消す（「（その後）」は同じ場面の続きなので残す）
       const base=seg.id.replace(/（その後）$/,"");if(endBg.base!==null&&base!==endBg.base)endBgClear();endBg.base=base;
-      for(const c of cues.filter(c=>c.at==="start"))endBgQueue(c.video);
+      for(const c of cues.filter(c=>c.at==="start"))endBgQueue(c.video,c);
       for(st.pi=0;st.pi<ps.length&&!skipSeg;st.pi++){
-        for(const c of cues.filter(c=>c.at!=="start"&&c.at!=="end"&&ps[st.pi].includes(c.at)))endBgQueue(c.video);   // この段落が出始めたら流す
-        status();for(const blk of splitBlocks(ps[st.pi])){if(skipSeg)break;await typePara(blk.t,r,blk.line);}
-        if(st.pi<ps.length-1&&!skipSeg){await sleep(500,r);await clearText(r);await sleep(500,r);}   // 段落の切れ目：いったん消して間をあける
+        status();for(const blk of splitBlocks(ps[st.pi])){if(skipSeg)break;
+          for(const c of cues.filter(c=>c.at!=="start"&&c.at!=="end"&&blk.t.includes(c.at)))endBgQueue(c.video,c);   // その言葉を含む文が出た瞬間に流す
+          await typePara(blk.t,r,blk.line);}
+        if(!skipSeg){
+          // B) 段落を出し終えたら、→（次の段落）を待つ（endingAuto: true なら今まで通り自動）
+          if(C.endingAuto)await sleep(500,r);else{st.waiting=true;const lb=st.label;st.label=lb+"（→で次へ）";status();await waitNext(r);st.waiting=false;st.label=lb;status();}
+          if(st.pi<ps.length-1){await clearText(r);await sleep(500,r);}   // 段落の切れ目：いったん消して間をあける
+        }
       }
-      for(const c of cues.filter(c=>c.at==="end"))endBgQueue(c.video);
+      for(const c of cues.filter(c=>c.at==="end"))endBgQueue(c.video,c);
       await clearText(r);await sleep(700,r);
     }
     endBgClear();endBg.base=null;
     st.label="締めのメッセージ";status();
     $("closing").innerHTML=`<img src="${U("media/cover-title.jpg")}" alt="">`+story.closing.split("\n").map(l=>`<div>${esc(l)}</div>`).join("");
-    only("closing");setBgm("epilogue");st.mode="closing";status();
+    only("closing");setBgm("cast");st.mode="closing";status();   // 「お疲れ様でした」の所で、配役の曲（The Roman Infiltration）
+    // →（次の段落）で、今夜現れたエンディングシナリオの一覧へ
+    st.waiting=true;st.label="締めのメッセージ（→で一覧へ）";status();await waitNext(r);st.waiting=false;
+    showEndList(r);
   }catch(e){}
+}
+
+function playedList(){const seen=new Set(),out=[];for(const g of story.segs){if(g.pending||g.cont||!(g.text||"").trim())continue;const k=g.name||g.id;if(seen.has(k))continue;seen.add(k);out.push(g);}return out;}
+async function showEndList(r){
+  const list=playedList();
+  $("endList").innerHTML=`<h2>TONIGHT'S ENDINGS</h2><p class="sub">今夜現れたエンディングシナリオ　${list.length}本</p><ol>`+list.map(g=>`<li>${esc(g.name||g.id)}<small>${esc(g.id)}</small></li>`).join("")+"</ol>";
+  only("endList");st.mode="endlist";st.label="エンディング一覧";status();
+  const lis=[...$("endList").querySelectorAll("li")];
+  try{await sleep(900,r);for(const li of lis){li.classList.add("on");await sleep(700,r);}}catch(e){}
 }
 
 // ---------- 受信 ----------
@@ -399,6 +430,7 @@ function applyShow(s){
   if(!started)return;
   if(!prev||prev.scene!==s.scene||prev.nonce!==s.nonce)enterScene(s.scene);
   else if(JSON.stringify(prev.names)!==JSON.stringify(s.names))buildCastGrid();
+  if(prev&&prev.scene===s.scene&&!!prev.bgAlt!==!!s.bgAlt){const sc=C.scenes[s.scene];if(sc&&sc.bgAlt){const k=s.bgAlt?sc.bgAlt:sc.bg;const lay=setBackground(k);if(lay){["bgImg","bgLayer"].forEach(id=>show1(id,id===lay));}}}   // 背景だけ入れ替える
   show1("blackout",!!s.blackout);renderTimer();
 }
 ch.onmessage=({data:m})=>{
