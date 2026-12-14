@@ -77,6 +77,7 @@ video{width:100%;height:100%;object-fit:cover;background:#000}
 #textLayer.intro-box #text,#textLayer.intro-free #text{box-sizing:border-box;width:min(84vw,1600px);height:66vh;display:flex;flex-direction:column;justify-content:center;padding:4vh 4.5vw;border-radius:4px;overflow:hidden;font-size:clamp(18px,1.9vw,36px);line-height:1.9;transition:background 1.2s ease,box-shadow 1.2s ease}
 #textLayer.intro-box #text{background:rgba(0,0,0,.55);box-shadow:0 0 80px rgba(0,0,0,.5)}
 #textLayer.intro-free #text{background:rgba(0,0,0,0);box-shadow:none;text-shadow:0 0 8px #000,0 2px 18px #000,0 0 3px #000}
+#textLayer.letter #text{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;letter-spacing:.1em}
 #text p.fade{opacity:0;transform:translateY(6px);filter:blur(2px);transition:opacity 1s ease,transform 1s ease,filter 1s ease}
 #text p.fade.in{opacity:1;transform:none;filter:none}
 #text p.fade.in.gone{opacity:0;transition:opacity .9s ease}
@@ -139,7 +140,7 @@ video{width:100%;height:100%;object-fit:cover;background:#000}
 <div class="layer" id="start"><b>REQUIEⅢ　モニター画面</b><span>このウィンドウをモニターに移動してから、<br>画面をクリックしてください（全画面になり、音が出せるようになります）。</span><span id="mediaState" style="color:#efe6d4">素材を確認中…</span></div>
 
 <script>
-const BUILD="2026-12-15-2";
+const BUILD="2026-12-15-3";
 const C=window.THEATER_CONFIG;const $=id=>document.getElementById(id);
 const ch=new BroadcastChannel("requie3-theater");
 let story=null;
@@ -188,7 +189,7 @@ function setBackground(key){
   const v=$("bgVideo");const img=C.images&&C.images[key],vid=C.videos&&C.videos[key];
   if(vid){if(v.dataset.src!==vid){v.dataset.src=vid;v.src=U(vid);}
     const sc_=C.scenes[st.scene]||{};v.loop=!sc_.bgOnce;v.onended=null;v.muted=!sc_.bgOnce;v.volume=volume;   // 1回だけ流すムービー（2階→1階など）は音も出す
-    if(sc_.bgOnce){v.currentTime=0;v.onended=()=>{if(sc_.showTitle&&C.scenes[st.scene]===sc_)show1("titleLayer",true);};}   // 1回だけ流して最後のコマで止め、終わったら題を出す
+    if(sc_.bgOnce){v.currentTime=0;v.onended=()=>{if(C.scenes[st.scene]!==sc_)return;const scr=sceneScript(sc_);if(scr)playScript({...sc_,script:scr},run);else if(sc_.showTitle)show1("titleLayer",true);};}   // ムービーのあとに文章があれば流す   // 1回だけ流して最後のコマで止め、終わったら題を出す
     v.play().catch(()=>{v.muted=true;v.play().catch(()=>{});});return "bgLayer";}
   v.pause();if(img){$("bgImg").style.backgroundImage=`url("${U(img)}")`;return "bgImg";}return null;
 }
@@ -300,13 +301,31 @@ function takeMasks(){if(masksTaken)return;masksTaken=true;
     const dx=Math.cos(a)*75,dy=Math.sin(a)*75,rot=(Math.random()*2-1)*18,delay=Math.random()*550;
     el.animate([{transform:"none"},{transform:"scale(1.05)",offset:.18},{transform:`translate(${dx}vw,${dy}vh) rotate(${rot}deg) scale(1.05)`}],
       {duration:780,delay,easing:"cubic-bezier(.5,0,.85,.25)",fill:"forwards"});});}
+// 場面の文章。scriptByLetter のある場面は、指令書を第1フェーズで読んだかどうかで変わる
+function sceneScript(sc){if(sc.scriptByLetter){const read=!!(show&&show.letter&&show.letter.readIn==="第1フェーズ");const p=(read?sc.scriptByLetter.readInPhase1:sc.scriptByLetter.notReadInPhase1)||[];return p.length?p:null;}return sc.script&&sc.script.length?sc.script:null;}
+// ---------- 指令書：今の場面（背景・タイマー）はそのままに、上に1画面ずつ出す。→で送り、終わると元の画面に戻る ----------
+let letterOn=false;
+async function playLetter(){
+  if(letterOn)return;const pages=(C.letter||[]).filter(x=>x&&x.trim());if(!pages.length)return;
+  letterOn=true;const r=run;const hid=["timerLayer","titleLayer","surveyLayer","castLayer","endWait","closing","endList"].filter(id=>!$(id).classList.contains("hide"));
+  hid.forEach(id=>show1(id,false));const prevText=$("text").innerHTML,tlWas=$("textLayer").className;
+  $("text").innerHTML="";$("textLayer").classList.remove("onvid","intro-free");$("textLayer").classList.add("intro-box","letter");show1("textLayer",true);
+  const lb=st.label;
+  try{await sleep(900,r);
+    for(let k=0;k<pages.length;k++){st.label="指令書 "+(k+1)+"/"+pages.length+"（→で次へ）";status();
+      await showPage(pages[k],r);await waitNext(r);await clearText(r);await sleep(250,r);}
+  }catch(e){}
+  letterOn=false;
+  if(r===run){show1("textLayer",false);$("textLayer").className=tlWas;$("text").innerHTML=prevText;if(prevText)show1("textLayer",true);hid.forEach(id=>show1(id,true));st.label=lb;status();}
+  else $("textLayer").classList.remove("letter");
+}
 function enterScene(i){
   const sc=C.scenes[i];if(!sc)return;stopAll();const r=run;st.scene=i;st.mode=sc.type;st.label=sc.title||sc.type;
   $("text").innerHTML="";timerUpFor=null;
   st.label=(sc.phase?sc.phase+"｜":"")+(sc.title||sc.type);
   const extra=sceneLook(sc);
   const bgKey=(show&&show.bgAlt&&sc.bgAlt)?sc.bgAlt:sc.bg;
-  if(sc.type==="loop"){$("ttPhase").textContent=phaseLabel(sc.phase);$("ttTitle").textContent=sc.title||"";only(setBackground(bgKey),...extra,...(sc.showTitle&&!sc.script&&!sc.bgOnce?["titleLayer"]:[]));setBgm(sc.bgm||"");if(sc.script)playScript(sc,r);}
+  if(sc.type==="loop"){const scr=sceneScript(sc);$("ttPhase").textContent=phaseLabel(sc.phase);$("ttTitle").textContent=sc.title||"";only(setBackground(bgKey),...extra,...(sc.showTitle&&!scr&&!sc.bgOnce?["titleLayer"]:[]));setBgm(sc.bgm||"");if(scr&&!sc.bgOnce)playScript({...sc,script:scr},r);}
   else if(sc.type==="timer"){only(setBackground(bgKey),...extra,"timerLayer");$("tPhase").textContent=phaseLabel(sc.phase);$("tTitle").textContent=sc.title||"";setBgm(sc.bgm||"");renderTimer();}
   else if(sc.type==="survey"){only(setBackground(bgKey),...extra,"surveyLayer");setBgm(sc.bgm||"");renderSurvey();}
   else if(sc.type==="cast"){only("castLayer");setBgm(sc.bgm||"");castReveal(r);}
@@ -457,7 +476,7 @@ ch.onmessage=({data:m})=>{
   else if(m.type==="show"){if(m.build&&m.build!==BUILD){if(!sessionStorage.getItem("requie3-reloaded-"+m.build)){sessionStorage.setItem("requie3-reloaded-"+m.build,"1");location.replace("theater.html?v="+Date.now());}return;}applyShow(m.show);}
   else if(m.type==="cmd"){({play:playEnding,
      pause:()=>{st.paused=!st.paused;status();},
-     nextPara:()=>{skipPara=true;},takeMasks:()=>takeMasks(),nextSeg:()=>{skipSeg=true;skipPara=true;},
+     nextPara:()=>{skipPara=true;},letter:()=>playLetter(),takeMasks:()=>takeMasks(),nextSeg:()=>{skipSeg=true;skipPara=true;},
      speed:()=>{speed=m.value;},volume:()=>{volume=m.value;fadeTo(bgmLevel,0);$("fxVideo").volume=m.value;}
     }[m.cmd]||(()=>{}))();}
   else if(m.type==="hello")status();

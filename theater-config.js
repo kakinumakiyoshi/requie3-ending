@@ -163,7 +163,12 @@ window.THEATER_CONFIG = {
     { type: "timer",  phase: "第1フェーズ", title: "調査", minutes: 5,  bg: "p1_investigate", still: true, timerPos: "right", bgm: "investigate" },
     { type: "timer",  phase: "第1フェーズ", title: "議論", minutes: 20, bg: "p1_discuss", still: true, bgm: "discuss" },
     // 5. 第2フェーズ（1階）
-    { type: "loop",   phase: "第2フェーズ", title: "イベント", bg: "to_first_floor", bgOnce: true, still: true, bgm: "idle", showTitle: true },   // 2階→1階へ下りるムービーを1回流して、1階の絵で止まってから題を出す
+    { type: "loop",   phase: "第2フェーズ", title: "イベント", bg: "to_first_floor", bgOnce: true, still: true, bgm: "idle", showTitle: true,   // 2階→1階へ下りるムービーを1回流して、1階の絵で止まってから
+      // ムービーのあとに流す文章。指令書を第1フェーズで読んだかどうかで変わる（1つが1画面。空のあいだは題だけ出す）
+      scriptByLetter: {
+        readInPhase1: [],      // 第1フェーズで指令書を読んだとき
+        notReadInPhase1: []    // 第1フェーズで読まなかったとき
+      } },
     { type: "timer",  phase: "第2フェーズ", title: "調査", minutes: 5,  bg: "p2_investigate", still: true, timerPos: "right", bgm: "investigate" },
     { type: "timer",  phase: "第2フェーズ", title: "議論", minutes: 20, bg: "p2_discuss", still: true, bgm: "discuss" },
     // 6. 第3フェーズ（地下）
@@ -175,6 +180,20 @@ window.THEATER_CONFIG = {
     { type: "ending", title: "エンディング" }
   ],
 
+
+  // 指令書：コントロールの「指令書を流す」で、今の場面の上に1画面ずつ出す（→で送る）。読んだフェーズは記録され、第2フェーズのイベントの文章が変わる
+  letter: [
+    "諸君、お揃いかな？\nこれは新たな指令書だ。",
+    "諸君らがこの手紙を読んでいるということは、\nこれを持っていた男はすでに殺されているはずだ。",
+    "事態は、想定しうる最悪の形になった。",
+    "恐らくこの館の中に\n組織の裏切り者、もしくは“あの男”がいる。",
+    "すまないが、ここで詳しく話すことはできない。\nその男は、自分の秘密を知った者を、\n仲間であろうと家族であろうと必ず消し去るからだ。",
+    "23年前、我々はその男を殺したはずだった、\nだが3日前、その男の存在を示す痕跡が見つかった。\nあの男が本当に生きているなら、必ずこの場所に、\n我々の前に現れるはずだ。",
+    "そう確信した我々は、幹部救出作戦の予定を変更した。\nその男をここへおびき出し\n23年前の因縁に決着をつけようとしたのだ。",
+    "しかし、その作戦は失敗しているようだ。",
+    "よって、次の指令はただ一つ。\n手紙を持っていた男を殺した犯人は、この館の中にいる。\nその者こそ、レギオンを壊滅に追い込む巨大な敵だ。\n協力して犯人を捕まえてほしい。\nよろしく頼む。",
+    "――君たちのオヤジより"
+  ],
 
   // キャラクターアンケートのGM画面（ここで卓を作ると回答用URLが出る）
   surveyGm: "https://kakinumakiyoshi.github.io/requie3-casting/gm.html",

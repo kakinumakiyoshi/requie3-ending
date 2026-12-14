@@ -81,6 +81,13 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px;
 </section>
 
 <section>
+<h2>指令書</h2>
+<div class="row"><button class="main" id="letterBtn">指令書を流す</button><button id="letterReset">記録を消す</button></div>
+<p class="note" id="letterNote"></p>
+<p class="note">今の場面（背景・タイマー）の上に1画面ずつ出ます。「次のテロップ ▶」（→）で送り、最後まで行くと元の画面に戻ります。タイマーは止まりません。</p>
+</section>
+
+<section>
 <h2>キャラクターアンケート</h2>
 <div class="row"><a class="btnlink" id="surveyGm" target="requie3-survey-gm">アンケートのGM画面を開く</a></div>
 <p class="note">GM画面で卓を作ると出る「回答用URL」をコピーして、ここに貼ってください。</p>
@@ -111,7 +118,7 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px;
 </main>
 <div class="toast" id="toast"></div>
 <script>
-const BUILD="2026-12-15-2";
+const BUILD="2026-12-15-3";
 const C=window.THEATER_CONFIG;const ch=new BroadcastChannel("requie3-theater");const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let story=null,lastSeen=0,mon=null;
@@ -153,6 +160,15 @@ $("names").innerHTML=(C.characters||[]).map(c=>`<label for="n_${c.id}">${esc(c.a
 $("names").oninput=e=>{const id=e.target.dataset.id;if(!id)return;show.names[id]=e.target.value;clearTimeout(pushShow.t);pushShow.t=setTimeout(pushShow,300);};
 $("castAgain").onclick=()=>{const i=C.scenes.findIndex(s=>s.type==="cast");if(i>=0)goScene(i,true);};
 
+// ===== 指令書 =====
+function renderLetter(){const L=show.letter;const p2=C.scenes.find(x=>x.scriptByLetter);
+  let t=L?`${L.readIn||"その他の場面"}で読みました（${new Date(L.at).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"})}）。`:"まだ読んでいません。";
+  if(p2){const read=!!(L&&L.readIn==="第1フェーズ");const pages=(read?p2.scriptByLetter.readInPhase1:p2.scriptByLetter.notReadInPhase1)||[];
+    t+=`　→ 第2フェーズのイベントでは「第1フェーズで${read?"読んだ":"読まなかった"}版」の文章が流れます${pages.length?`（${pages.length}画面）`:"（文章はまだ未登録）"}。`;}
+  $("letterNote").textContent=t;}
+$("letterBtn").onclick=()=>{if(!show.letter){const s_=sc();show.letter={readIn:s_.phase||s_.title||"",at:Date.now()};pushShow();}cmd("letter");toast("指令書を流しています。→で送ってください");};
+$("letterReset").onclick=()=>{if(!show.letter)return;if(!confirm("指令書を読んだ記録を消しますか？（新しい回を始めるとき）"))return;delete show.letter;pushShow();};
+
 // ===== キャラクターアンケート =====
 $("surveyGm").href=C.surveyGm||"https://kakinumakiyoshi.github.io/requie3-casting/gm.html";
 $("surveyUrl").value=show.surveyUrl||"";
@@ -184,7 +200,7 @@ function renderAll(){
   $("prevScene").disabled=show.scene<=0;$("nextScene").disabled=show.scene>=C.scenes.length-1;
   $("blackout").classList.toggle("on",!!show.blackout);
   {const s_=sc();$("bgAlt").hidden=!s_.bgAlt;if(s_.bgAlt)$("bgAlt").textContent="背景："+(show.bgAlt?(s_.bgAltLabel||"切り替え後"):(s_.bgLabel||"元"))+"（押すと切り替え）";}$("blackout").textContent=show.blackout?"暗転を解除":"暗転";
-  renderClock();}
+  renderClock();if(typeof renderLetter==="function")renderLetter();}
 
 // ===== タブ（進行／エンディング判定） =====
 function showTab(t){$("tabShow").hidden=t!=="show";$("tabJudge").hidden=t!=="judge";$("tabBtnShow").setAttribute("aria-selected",t==="show");$("tabBtnJudge").setAttribute("aria-selected",t==="judge");}
