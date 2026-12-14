@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>REQUIEⅢ｜モニター</title>
 <script src="theater-config.js"></script>
+<script src="qr.js"></script>
 <style>
 html,body{margin:0;height:100%;background:#000;color:#efe6d4;overflow:hidden;cursor:none}
 body.setup{cursor:default}
@@ -102,6 +103,14 @@ video{width:100%;height:100%;object-fit:cover;background:#000}
 #endList li{opacity:0;transform:translateY(8px);transition:opacity 1.2s,transform 1.2s}
 #endList li.on{opacity:1;transform:none}
 #endList li small{display:block;font-size:.55em;opacity:.45;letter-spacing:.1em;font-family:Didot,"Bodoni 72",serif}
+#surveyLayer{display:flex;align-items:center;justify-content:center;background:radial-gradient(80% 80% at 50% 50%,rgba(0,0,0,.35),rgba(0,0,0,.7))}
+#surveyBox{display:flex;align-items:center;gap:4.5vw;padding:5vh 5vw;background:rgba(8,6,5,.78);border:1px solid #c9a24f55;box-shadow:0 0 80px rgba(0,0,0,.6)}
+#surveyBox .qr{width:min(34vh,30vw);aspect-ratio:1;background:#fff;padding:1.4vh;box-sizing:border-box}
+#surveyBox .qr svg{width:100%;height:100%;display:block}
+#surveyBox .eye{font:600 clamp(11px,1vw,18px) system-ui;letter-spacing:.5em;color:#c9a24f;margin-bottom:1.4em}
+#surveyBox h2{margin:0 0 .8em;font-weight:400;font-size:clamp(26px,3vw,56px);letter-spacing:.12em;color:#f3e3c0}
+#surveyBox p{margin:0 0 .5em;font-size:clamp(16px,1.5vw,28px);letter-spacing:.08em;line-height:1.9;color:#efe6d4}
+#surveyBox .url{margin-top:1.2em;font:clamp(11px,.9vw,16px)/1.5 ui-monospace,monospace;color:#a8916e;word-break:break-all;max-width:34vw}
 #black,#blackout{background:#000}
 #start{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0b0907;font-family:system-ui,sans-serif;text-align:center;cursor:pointer}
 #start b{font-size:28px;letter-spacing:.1em;color:#f3d9a0}
@@ -114,6 +123,7 @@ video{width:100%;height:100%;object-fit:cover;background:#000}
 <div class="layer hide" id="ovImg"></div>
 <div class="layer hide" id="maskLayer"><div id="maskBox"></div></div>
 <div class="layer hide serif" id="castLayer"><div id="castAll"><h2>CAST</h2><div id="castGrid"></div></div></div>
+<div class="layer hide serif" id="surveyLayer"><div id="surveyBox"></div></div>
 <div class="layer hide serif" id="titleLayer"><div id="ttPhase"></div><div id="ttTitle"></div></div>
 <div class="layer hide serif" id="timerLayer"><div id="tPhase"></div><div id="tTitle"></div><div id="tBar"><i></i></div><div id="tLeft">TIME LEFT</div><div id="tClock">15:00</div><div id="tNote"></div></div>
 <div class="layer hide" id="endWait"><img alt="" id="endWaitImg"></div>
@@ -129,7 +139,7 @@ video{width:100%;height:100%;object-fit:cover;background:#000}
 <div class="layer" id="start"><b>REQUIEⅢ　モニター画面</b><span>このウィンドウをモニターに移動してから、<br>画面をクリックしてください（全画面になり、音が出せるようになります）。</span><span id="mediaState" style="color:#efe6d4">素材を確認中…</span></div>
 
 <script>
-const BUILD="2026-11-29-1";
+const BUILD="2026-12-15-1";
 const C=window.THEATER_CONFIG;const $=id=>document.getElementById(id);
 const ch=new BroadcastChannel("requie3-theater");
 let story=null;
@@ -171,7 +181,7 @@ function duck(on){bgmLevel=on?0.25:1;fadeTo(bgmLevel,800);}
 function playSfx(key){const s=C.sounds&&C.sounds[key];if(!s)return;sfx.src=U(s);sfx.volume=volume;sfx.currentTime=0;sfx.play().catch(()=>{});}
 
 // ---------- 画面 ----------
-const LAYERS=["titleLayer","bgImg","bgLayer","ovImg","maskLayer","castLayer","timerLayer","endWait","endBgA","endBgB","textLayer","fxLayer","closing","endList","black"];
+const LAYERS=["surveyLayer","titleLayer","bgImg","bgLayer","ovImg","maskLayer","castLayer","timerLayer","endWait","endBgA","endBgB","textLayer","fxLayer","closing","endList","black"];
 function only(...ids){LAYERS.forEach(id=>$(id).classList.toggle("hide",!ids.includes(id)));}
 function show1(id,on){$(id).classList.toggle("hide",!on);}
 function setBackground(key){
@@ -200,7 +210,7 @@ async function showPage(page,r){
   const lines=[];for(const line of page.split("\n").map(x=>x.trim()).filter(Boolean)){if(/^【/.test(line))lines.push({t:line,h:true});else splitBlocks(line).forEach(b=>lines.push({t:b.t,h:b.line}));}
   if(r!==run)throw"stop";if(st.paused)await waitResume(r);
   const els=lines.map(l=>{const el=document.createElement("p");el.className="fade"+(l.h?" line":"");el.textContent=l.t;box.appendChild(el);return el;});   // 1画面を1枚でまとめて出す
-  void box.offsetWidth;els.forEach(el=>el.classList.add("in"));await sleep(900,r);
+  fitText();void box.offsetWidth;els.forEach(el=>el.classList.add("in"));await sleep(900,r);
   skipPara=false;return lines.map(l=>l.t).join("").length;}
 // →（次の段落）が押されるまで待つ
 const waitNext=r=>new Promise((res,rej)=>{skipPara=false;(function tick(){if(r!==run)return rej("stop");if(skipPara){skipPara=false;return res();}setTimeout(tick,100);})();});
@@ -240,7 +250,8 @@ async function playIntro(sc,i,r){
       if(sc.intro.playFrom&&paras[st.pi].includes(sc.intro.playFrom))go();
       st.label="オープニング｜導入 "+(st.pi+1)+"/"+paras.length;status();
       const n=await showPage(paras[st.pi],r);
-      await waitOrNext(Math.max(3500,n*130),r);await clearText(r);await sleep(300,r);
+      st.waiting=true;st.label+="（→で次へ）";status();await waitNext(r);st.waiting=false;   // コントロールの「次のテロップ →」で送る
+      await clearText(r);await sleep(300,r);
     }
     go();
     while(!v.ended){if(r!==run)throw"stop";await sleep(300,r);}   // 文章が先に終わったら OP の終わりまで待つ
@@ -297,6 +308,7 @@ function enterScene(i){
   const bgKey=(show&&show.bgAlt&&sc.bgAlt)?sc.bgAlt:sc.bg;
   if(sc.type==="loop"){$("ttPhase").textContent=phaseLabel(sc.phase);$("ttTitle").textContent=sc.title||"";only(setBackground(bgKey),...extra,...(sc.showTitle&&!sc.script&&!sc.bgOnce?["titleLayer"]:[]));setBgm(sc.bgm||"");if(sc.script)playScript(sc,r);}
   else if(sc.type==="timer"){only(setBackground(bgKey),...extra,"timerLayer");$("tPhase").textContent=phaseLabel(sc.phase);$("tTitle").textContent=sc.title||"";setBgm(sc.bgm||"");renderTimer();}
+  else if(sc.type==="survey"){only(setBackground(bgKey),...extra,"surveyLayer");setBgm(sc.bgm||"");renderSurvey();}
   else if(sc.type==="cast"){only("castLayer");setBgm(sc.bgm||"");castReveal(r);}
   else if(sc.type==="video"&&sc.intro){playIntro(sc,i,r);}
   else if(sc.type==="video"){only("black");setBgm("",true);(async()=>{try{await sleep(700,r);await playVideo(sc.video,r);if(sc.autoNext)send("sceneDone",{scene:i});}catch(e){}})();}
@@ -305,6 +317,10 @@ function enterScene(i){
 }
 
 const esc=s=>String(s).replace(/[&<>"]/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[x]));
+// キャラクターアンケート：コントロールに貼った回答用URLをQRにして出す
+function renderSurvey(){const url=(show&&show.surveyUrl||"").trim();let qr="";
+  if(url){try{qr=window.REQUIE3_QR(url);}catch(e){qr="";}}
+  $("surveyBox").innerHTML=url?`<div class="qr">${qr}</div><div><div class="eye">CHARACTER MATCH</div><h2>キャラクターアンケート</h2><p>スマホのカメラで読み取って、<br>アンケートに答えてください。</p><p style="opacity:.7;font-size:.8em">答え終わったら、そのまま次の方へ。</p><div class="url">${esc(url)}</div></div>`:`<div><div class="eye">CHARACTER MATCH</div><h2>キャラクターアンケート</h2><p style="opacity:.6">まもなく始まります</p></div>`;}
 function nameOf(c){return (show&&show.names&&show.names[c.id]||"").trim();}
 function buildCastGrid(){$("castGrid").innerHTML=(C.characters||[]).map(c=>`<figure><img src="${U(c.image)}" alt="">${C.castHideNames?"":`<b>${esc(c.name)}</b>`}<span>${esc(nameOf(c)||"―")}</span></figure>`).join("");}
 async function castReveal(r){
@@ -375,7 +391,10 @@ async function typePara(p,r,isLine){
   skipPara=false;
   await sleep(900+Math.min(1800,cs.length*22),r);   // かたまりとかたまりの間
 }
-async function clearText(r){[...$("text").children].forEach(x=>x.classList.add("gone"));await sleep(1300,r);$("text").innerHTML="";}
+// 1枚が画面からはみ出すときは、文字を小さくして収める
+function fitText(){const box=$("text");box.style.fontSize="";let fs=parseFloat(getComputedStyle(box).fontSize);const tl=$("textLayer").classList,boxed=tl.contains("intro-box")||tl.contains("intro-free");const max=boxed?box.clientHeight:innerHeight*.84;
+  for(let k=0;k<20&&box.scrollHeight>max&&fs>14;k++){fs*=.93;box.style.fontSize=fs+"px";}}
+async function clearText(r){[...$("text").children].forEach(x=>x.classList.add("gone"));await sleep(1300,r);$("text").innerHTML="";$("text").style.fontSize="";}
 
 async function playEnding(){
   if(!story){send("toast",{msg:"エンディングがまだ届いていません。エンディングアプリで判定してください。"});return;}
@@ -393,12 +412,11 @@ async function playEnding(){
       const base=seg.id.replace(/（その後）$/,"");if(endBg.base!==null&&base!==endBg.base)endBgClear();endBg.base=base;
       for(const c of cues.filter(c=>c.at==="start"))endBgQueue(c.video,c);
       for(st.pi=0;st.pi<ps.length&&!skipSeg;st.pi++){
-        status();for(const blk of splitBlocks(ps[st.pi])){if(skipSeg)break;
-          for(const c of cues.filter(c=>c.at!=="start"&&c.at!=="end"&&blk.t.includes(c.at)))endBgQueue(c.video,c);   // その言葉を含む文が出た瞬間に流す
-          await typePara(blk.t,r,blk.line);}
+        status();
+        for(const blk of splitBlocks(ps[st.pi]))for(const c of cues.filter(c=>c.at!=="start"&&c.at!=="end"&&blk.t.includes(c.at)))endBgQueue(c.video,c);   // その言葉を含む1枚が出た瞬間に流す
+        await showPage(ps[st.pi],r);   // 1段落を1枚でまとめて出す
         if(!skipSeg){
-          // B) 段落を出し終えたら、→（次の段落）を待つ（endingAuto: true なら今まで通り自動）
-          if(C.endingAuto)await sleep(500,r);else{st.waiting=true;const lb=st.label;st.label=lb+"（→で次へ）";status();await waitNext(r);st.waiting=false;st.label=lb;status();}
+          if(C.endingAuto)await sleep(4000,r);else{st.waiting=true;const lb=st.label;st.label=lb+"（→で次へ）";status();await waitNext(r);st.waiting=false;st.label=lb;status();}
           if(st.pi<ps.length-1){await clearText(r);await sleep(500,r);}   // 段落の切れ目：いったん消して間をあける
         }
       }
@@ -430,6 +448,7 @@ function applyShow(s){
   if(!started)return;
   if(!prev||prev.scene!==s.scene||prev.nonce!==s.nonce)enterScene(s.scene);
   else if(JSON.stringify(prev.names)!==JSON.stringify(s.names))buildCastGrid();
+  if(prev&&prev.surveyUrl!==s.surveyUrl)renderSurvey();
   if(prev&&prev.scene===s.scene&&!!prev.bgAlt!==!!s.bgAlt){const sc=C.scenes[s.scene];if(sc&&sc.bgAlt){const k=s.bgAlt?sc.bgAlt:sc.bg;const lay=setBackground(k);if(lay){["bgImg","bgLayer"].forEach(id=>show1(id,id===lay));}}}   // 背景だけ入れ替える
   show1("blackout",!!s.blackout);renderTimer();
 }

@@ -4,7 +4,7 @@ const CACHE = "requie3-offline-v2";
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll([
-    "./", "index.html", "control.html", "judge.html", "theater.html", "theater-config.js"
+    "./", "index.html", "control.html", "judge.html", "theater.html", "theater-config.js", "qr.js"
   ])).then(() => self.skipWaiting()));
 });
 

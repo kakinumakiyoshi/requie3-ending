@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>REQUIEⅢ｜上映コントロール</title>
 <script src="theater-config.js"></script>
+<script src="qr.js"></script>
 <style>
 :root{--bg:#14110e;--panel:#1e1915;--line:#3a3028;--gold:#c9a24f;--text:#efe6d4;--mute:#a8916e}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,"Hiragino Sans","Yu Gothic",sans-serif}
@@ -42,6 +43,9 @@ input[type=text]{font:inherit;background:#120f0c;color:var(--text);border:1px so
 ol.segs{margin:6px 0 0;padding-left:1.4em}li.now{color:var(--gold);font-weight:700}li.wait{color:#e08a5a}
 label.rng{display:flex;align-items:center;gap:10px;font-size:14px}input[type=range]{width:180px;accent-color:var(--gold)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#3a2a1e;border:1px solid var(--gold);padding:10px 18px;border-radius:8px;display:none}
+.btnlink{display:inline-block;color:var(--text);background:#2a231d;border:1px solid var(--line);border-radius:8px;padding:9px 14px;text-decoration:none}.btnlink:hover{border-color:var(--gold)}
+button.tele{font-size:17px;padding:12px 22px;width:100%}
+#surveyQr svg{width:100%;height:100%;display:block}
 kbd{border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px;color:var(--mute)}
 @media(max-width:760px){#tabShow{grid-template-columns:1fr}}
 </style>
@@ -64,6 +68,8 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px;
 <ol id="scenes"></ol>
 <div class="row"><button id="prevScene">◀ 前へ</button><button class="main" id="nextScene">次へ ▶</button><button id="blackout">暗転</button><button id="bgAlt" hidden></button></div>
 <div id="nowLabel"></div>
+<div class="row" style="margin-top:12px"><button class="main tele" id="nextTele">次のテロップ ▶ <kbd>→</kbd></button></div>
+<p class="note" style="margin-top:6px">オープニング・ルール説明・エンディングの文章は1枚ずつ出ます。読み終わったら押してください。</p>
 </section>
 
 <section>
@@ -75,6 +81,14 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px;
 </section>
 
 <section>
+<h2>キャラクターアンケート</h2>
+<div class="row"><a class="btnlink" id="surveyGm" target="requie3-survey-gm">アンケートのGM画面を開く</a></div>
+<p class="note">GM画面で卓を作ると出る「回答用URL」をコピーして、ここに貼ってください。</p>
+<input type="text" id="surveyUrl" placeholder="https://kakinumakiyoshi.github.io/requie3-casting/play.html?room=…" style="margin-top:6px">
+<div class="row" style="margin-top:10px;align-items:flex-start"><div id="surveyQr" style="width:96px;height:96px;background:#fff;padding:5px;display:none"></div><div style="flex:1;min-width:160px"><button class="main" id="surveyShow">モニターにQRを出す</button><p class="note" id="surveyNote">URLを貼ると、ここに読み取り用のQRが出ます。</p></div></div>
+</section>
+
+<section>
 <h2>配役（プレイヤー名）</h2>
 <div class="names" id="names"></div>
 <div class="row" style="margin-top:12px"><button id="castAgain">配役発表を最初から流す</button></div>
@@ -83,21 +97,21 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px;
 <section>
 <h2>エンディング</h2>
 <div class="row"><button class="main" id="playBtn" disabled>エンディングを上映</button><button data-cmd="pause">一時停止 / 再開</button></div>
-<div class="row" style="margin-top:8px"><button data-cmd="nextPara">次の段落 <kbd>→</kbd></button><button data-cmd="nextSeg">次の章 <kbd>↓</kbd></button></div>
+<div class="row" style="margin-top:8px"><button data-cmd="nextPara">次のテロップ <kbd>→</kbd></button><button data-cmd="nextSeg">次の章 <kbd>↓</kbd></button></div>
 <div class="story" id="storyInfo">まだエンディングが届いていません。<a href="#" id="toJudge" style="color:var(--gold)">「エンディング判定」タブ</a>で判定してください。</div>
 </section>
 
 <section class="wide">
 <h2>調整</h2>
-<div class="row" style="gap:24px"><label class="rng">文字の速さ <input type="range" id="speed" min="6" max="30" value="14"><span id="speedV">14</span>文字/秒</label><label class="rng">音量 <input type="range" id="volume" min="0" max="100" value="80"><span id="volV">80</span></label></div>
-<p class="note">キーボード：<kbd>N</kbd> 次のシーン　<kbd>スペース</kbd> タイマー開始/一時停止（エンディング中は上映の一時停止）　<kbd>→</kbd> 次の段落　<kbd>↓</kbd> 次の章</p>
+<div class="row" style="gap:24px"><input type="range" id="speed" hidden><span id="speedV" hidden></span><label class="rng">音量 <input type="range" id="volume" min="0" max="100" value="80"><span id="volV">80</span></label></div>
+<p class="note">キーボード：<kbd>N</kbd> 次のシーン　<kbd>スペース</kbd> タイマー開始/一時停止（エンディング中は上映の一時停止）　<kbd>→</kbd> 次のテロップ　<kbd>↓</kbd> 次の章</p>
 </section>
 </div>
 <div id="tabJudge" hidden><iframe id="judgeFrame" src="judge.html?embed=1" title="エンディング判定"></iframe></div>
 </main>
 <div class="toast" id="toast"></div>
 <script>
-const BUILD="2026-11-29-1";
+const BUILD="2026-12-15-1";
 const C=window.THEATER_CONFIG;const ch=new BroadcastChannel("requie3-theater");const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let story=null,lastSeen=0,mon=null;
@@ -113,7 +127,7 @@ function goScene(i,force){if(i<0||i>=C.scenes.length)return;if(i===show.scene&&!
   show.scene=i;show.nonce++;const s=C.scenes[i];
   show.timer=s.type==="timer"?{total:(s.minutes||10)*60000,remaining:(s.minutes||10)*60000,endAt:null,started:false}:null;pushShow();}
 
-$("scenes").innerHTML=C.scenes.map((s,i)=>`<li><button data-i="${i}"><span class="n">${i+1}</span>${s.phase?`<span style="color:var(--mute);font-size:12px">${esc(s.phase)}</span>`:""}${esc(s.title||s.type)}<small>${s.type==="timer"?(s.minutes||10)+"分":({loop:"背景",cast:"配役",video:"映像",ending:"エンディング"})[s.type]||""}</small></button></li>`).join("");
+$("scenes").innerHTML=C.scenes.map((s,i)=>`<li><button data-i="${i}"><span class="n">${i+1}</span>${s.phase?`<span style="color:var(--mute);font-size:12px">${esc(s.phase)}</span>`:""}${esc(s.title||s.type)}<small>${s.type==="timer"?(s.minutes||10)+"分":({loop:"背景",cast:"配役",video:"映像",ending:"エンディング",survey:"QR"})[s.type]||""}</small></button></li>`).join("");
 $("scenes").onclick=e=>{const b=e.target.closest("button");if(b)goScene(+b.dataset.i);};
 $("prevScene").onclick=()=>goScene(show.scene-1);$("nextScene").onclick=()=>goScene(show.scene+1);
 $("blackout").onclick=()=>{show.blackout=!show.blackout;pushShow();};
@@ -138,6 +152,17 @@ setInterval(renderClock,250);
 $("names").innerHTML=(C.characters||[]).map(c=>`<label for="n_${c.id}">${esc(c.animal||c.name)}</label><input type="text" id="n_${c.id}" data-id="${c.id}" placeholder="プレイヤー名" value="${esc(show.names[c.id]||"")}">`).join("");
 $("names").oninput=e=>{const id=e.target.dataset.id;if(!id)return;show.names[id]=e.target.value;clearTimeout(pushShow.t);pushShow.t=setTimeout(pushShow,300);};
 $("castAgain").onclick=()=>{const i=C.scenes.findIndex(s=>s.type==="cast");if(i>=0)goScene(i,true);};
+
+// ===== キャラクターアンケート =====
+$("surveyGm").href=C.surveyGm||"https://kakinumakiyoshi.github.io/requie3-casting/gm.html";
+$("surveyUrl").value=show.surveyUrl||"";
+function renderSurveyCtl(){const u=(show.surveyUrl||"").trim(),okUrl=/^https?:\/\/\S+$/.test(u);
+  $("surveyQr").style.display=okUrl?"block":"none";if(okUrl){try{$("surveyQr").innerHTML=window.REQUIE3_QR(u);}catch(e){$("surveyQr").style.display="none";}}
+  $("surveyNote").textContent=!u?"URLを貼ると、ここに読み取り用のQRが出ます。":okUrl?"このQRがモニターに出ます（進行の「アンケート」の場面）。":"URLの形が正しくありません。GM画面の回答用URLをそのまま貼ってください。";}
+$("surveyUrl").oninput=e=>{show.surveyUrl=e.target.value.trim();renderSurveyCtl();clearTimeout(pushShow.t);pushShow.t=setTimeout(pushShow,300);};
+$("surveyShow").onclick=()=>{const i=C.scenes.findIndex(s=>s.type==="survey");if(i>=0)goScene(i,show.scene!==i?false:true);};
+renderSurveyCtl();
+$("nextTele").onclick=()=>cmd("nextPara");
 
 // ===== エンディング =====
 document.querySelectorAll("[data-cmd]").forEach(b=>b.onclick=()=>cmd(b.dataset.cmd));

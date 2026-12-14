@@ -26,7 +26,7 @@ window.THEATER_CONFIG = {
     cast: "media/bgm_cast.mp3",                 // The Roman Infiltration：エンディングのあと「お疲れ様でした」（締め）と一覧で流す
     reading: "media/bgm_reading.mp3",           // 読み込み・ルール説明・休憩：Genoa at AM
     investigate: "media/bgm_investigate.mp3",   // 調査：The Villa Gambit
-    discuss: "media/bgm_discuss.mp3",           // 議論・告解・第3フェーズ：Before The Hammer Falls
+    discuss: "media/bgm_discuss.mp3",           // 議論・第3フェーズ：Before The Hammer Falls
     idle: "media/bgm_idle.mp3",         // 前の仮の曲（イベント・クライマックスで使用中）
     ending: "media/bgm_ending.mp3",     // エンディング本編
     epilogue: "media/bgm_epilogue.mp3"  // エピローグ
@@ -115,6 +115,7 @@ window.THEATER_CONFIG = {
   //         "cast"   … 配役発表（キャラ画像＋プレイヤー名）
   //         "video"  … 映像を1本流す（autoNext: true なら終わったら自動で次へ）
   //         "timer"  … 背景＋タイマー（minutes で時間）
+  //         "survey" … キャラクターアンケートの回答用QRとURL（URLはコントロールの「キャラクターアンケート」に貼る）
   //         "ending" … エンディング（判定結果に合わせて上映）
   //   phase: フェーズ名（タイマーの上に小さく出ます） / showTitle: true で背景の上にシーン名を大きく出す
   //   still: true … 背景を動かさない・暗くしない（作った背景はこれ） / overlay: 背景の上に重ねる images の名前
@@ -137,6 +138,7 @@ window.THEATER_CONFIG = {
         ]
       } },
     // 2. キャラクター選択・読み込み
+    { type: "survey", phase: "キャラクター選択", title: "アンケート", bg: "masks", still: true, bgm: "wait" },   // コントロールに貼った回答用URLのQRを出す
     { type: "cast",   phase: "キャラクター選択", title: "配役発表", bgm: "" },   // 配役は音楽なし
     { type: "timer",  phase: "キャラクター選択", title: "読み込み", minutes: 15, bg: "masks_base", still: true, maskTake: true, timerPos: "right", bgm: "reading" },   // 0になったらマスクが一斉に取られる
     // 3. ルール説明
@@ -151,10 +153,6 @@ window.THEATER_CONFIG = {
         "第1議論フェーズ：20分間　／　第2議論フェーズ：20分間\nなお、第3フェーズのみ、調査と議論を分けず、30分間自由に行うことができます。",
         "【カードの譲渡・交換】\n取得した調査カードは、他のプレイヤーに見せたり、譲渡したり、交換したりすることができます。\nこれらはフェーズに関係なく、いつでも行うことが可能です。",
         "【特殊カード】\nゲーム中には、特定の条件を満たすことで取得できる特殊カードが存在します。\n条件を満たした場合は、その場でカードを取得することができます。\n特殊カードの取得に調査トークンは必要ありません。また、通常の調査カードの取得枚数にも含まれません。",
-        "【告解フェーズ】\n第1フェーズと第2フェーズの最後には、告解の儀式を行います。\n皆さんには、それぞれ3枚の告解カードが配られます。\n告解の際には、その中から1枚を選んで提出してください。",
-        "告解は全部で2回行われるため、3枚のうち2枚を使用することになります。\nどの情報を、どのタイミングで公開するかは、皆さん自身で判断してください。\n提出されたカードは、誰が提出したのかわからない状態で公開されます。",
-        "告解カードに書かれている内容は、そのキャラクターが認識している真実です。\n本人の勘違いや思い込みが含まれている可能性はありますが、意図的な嘘はありません。",
-        "告解は完全な秘匿のもとに行われる儀式です。提出時の動作や順番などから、提出者を特定することはできません。\nただし、公開された告解の内容については、通常の調査カードと同じように、自由に推理・議論することができます。\nまた、自分がその告解を行ったことを、後から自ら明かすことも可能です。\n告解フェーズは、カードの提出・公開・議論を含めて5分間です。",
         "【追加ハンドアウト】\n第2フェーズ終了後、10分間の休憩を取ります。\nこの時間に、各キャラクターに追加の設定書を配布します。\n追加設定書は、必ず一人で読んでください。\nまた、この時間中はトイレ休憩や密談を行うことも可能です。",
         "【クライマックスフェーズ】\nすべての調査・議論が終了した後、解答フェーズと投票フェーズを行います。\n解答フェーズでは、各自に与えられた質問に答えていただきます。\nその後、全員で犯人だと思う人物に投票を行います。\nクライマックスフェーズの詳しいルールについては、その時点で改めて説明します。",
         "それでは、各自の設定書をお読みください。\n準備が整い次第、ゲームを開始します。"
@@ -163,12 +161,10 @@ window.THEATER_CONFIG = {
     { type: "loop",   phase: "第1フェーズ", title: "イベント", bg: "p1_discuss", still: true, bgm: "idle", showTitle: true },
     { type: "timer",  phase: "第1フェーズ", title: "調査", minutes: 5,  bg: "p1_investigate", still: true, timerPos: "right", bgm: "investigate" },
     { type: "timer",  phase: "第1フェーズ", title: "議論", minutes: 20, bg: "p1_discuss", still: true, bgm: "discuss" },
-    { type: "timer",  phase: "第1フェーズ", title: "告解", minutes: 5,  bg: "p1_discuss", still: true, bgm: "discuss" },
     // 5. 第2フェーズ（1階）
     { type: "loop",   phase: "第2フェーズ", title: "イベント", bg: "p2_discuss", still: true, bgm: "idle", showTitle: true },
     { type: "timer",  phase: "第2フェーズ", title: "調査", minutes: 5,  bg: "p2_investigate", still: true, timerPos: "right", bgm: "investigate" },
     { type: "timer",  phase: "第2フェーズ", title: "議論", minutes: 20, bg: "p2_discuss", still: true, bgm: "discuss" },
-    { type: "timer",  phase: "第2フェーズ", title: "告解", minutes: 5,  bg: "p2_discuss", still: true, bgm: "discuss" },
     // 6. 第3フェーズ（地下）
     { type: "timer",  phase: "第3フェーズ", title: "イベント・休憩", minutes: 10, bg: "p3_discuss", bgAlt: "p2_discuss", bgLabel: "地下", bgAltLabel: "1階", still: true, timerPos: "top", bgm: "reading" },
     { type: "timer",  phase: "第3フェーズ", title: "調査＆最終議論", minutes: 30, bg: "p3_discuss", bgAlt: "p2_discuss", bgLabel: "地下", bgAltLabel: "1階", still: true, timerPos: "top", bgm: "discuss" },
@@ -179,7 +175,10 @@ window.THEATER_CONFIG = {
   ],
 
 
+  // キャラクターアンケートのGM画面（ここで卓を作ると回答用URLが出る）
+  surveyGm: "https://kakinumakiyoshi.github.io/requie3-casting/gm.html",
+
   stillBrightness: 1.35, // 作った背景（still: true の場面）の明るさ。1＝そのまま、大きいほど明るい
-  endingAuto: false, // false＝エンディングは段落ごとに止まり、コントロールの「次の段落 →」で進む / true＝自動
+  endingAuto: false, // エンディングは1枚（1段落）ずつ出て、コントロールの「次のテロップ →」で進む
   speed: 14 // 1秒あたりに出る文字数（コントロール画面で変更できます）
 };
