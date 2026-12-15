@@ -25,7 +25,7 @@ window.THEATER_CONFIG = {
   // BGMファイル（mp3推奨・ループ再生）
   bgm: {
     wait: "media/bgm_wait.mp3",                 // 待機・OP：Sangue e fumo a mezzanotte
-    cast: "media/bgm_cast.mp3",                 // The Roman Infiltration：エンディングのあと「お疲れ様でした」（締め）と一覧で流す
+    cast: "media/bgm_cast.mp3",                 // The Roman Infiltration：配役発表と、エンディングのあと「お疲れ様でした」（締め）と一覧で流す
     reading: "media/bgm_reading.mp3",           // 読み込み・ルール説明・休憩：Genoa at AM
     investigate: "media/bgm_investigate.mp3",   // 調査：The Villa Gambit
     discuss: "media/bgm_discuss.mp3",           // 議論・第3フェーズ：Before The Hammer Falls
@@ -141,7 +141,7 @@ window.THEATER_CONFIG = {
       } },
     // 2. キャラクター選択・読み込み
     { type: "survey", phase: "キャラクター選択", title: "アンケート", bg: "masks", still: true, bgm: "wait" },   // コントロールに貼った回答用URLのQRを出す
-    { type: "cast",   phase: "キャラクター選択", title: "配役発表", bgm: "" },   // 配役は音楽なし
+    { type: "cast",   phase: "キャラクター選択", title: "配役発表", bgm: "cast" },   // 締めの「お疲れ様でした」と同じ曲
     { type: "timer",  phase: "キャラクター選択", title: "読み込み", minutes: 15, bg: "masks_base", still: true, maskTake: true, timerPos: "right", bgm: "reading" },   // 0になったらマスクが一斉に取られる
     // 3. ルール説明
     { type: "loop",   title: "ルール説明", bg: "wait", still: true, brightness: 1, drift: true, bgm: "reading",
