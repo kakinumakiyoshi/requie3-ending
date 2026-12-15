@@ -17,7 +17,8 @@ window.THEATER_CONFIG = {
     biagio_city: "media/biagio_city.mp4",     // ビアージョ側END：荒れ果てた街を高い所から見下ろす
     eternal_king: "media/eternal_king.mp4",   // 永遠王が復活するエピローグ：骸へドリーで寄り、目に青い炎がともる
     skull_dolly: "media/skull_dolly.mp4",     // 永遠王の骸へドリーで寄るだけ（Blender の ek_dolly、炎なし）
-    to_first_floor: "media/to_first_floor.mp4", // 第2フェーズの始め：2階の大広間から右の扉へ → 暗闇で階段を下りる足音 → 1階のリビング（仮。最後のコマは1階の背景と同じ絵）
+    p2_event: "media/p2_event.mp4",           // 第2フェーズの始め：2階の廊下から螺旋階段を降りる POV（29秒、音なし、暗転で終わる）
+    to_first_floor: "media/to_first_floor.mp4", // （前の仮。今は使っていない）第2フェーズの始め：2階の大広間から右の扉へ → 暗闇で階段を下りる足音 → 1階のリビング（仮。最後のコマは1階の背景と同じ絵）
     skull_shot: "media/skull_shot.mp4",        // 骸がガラス越しに撃たれる：バン！でガラスにひびと穴、おでこに穴（元の2秒まで）
   },
 
@@ -163,7 +164,7 @@ window.THEATER_CONFIG = {
     { type: "timer",  phase: "第1フェーズ", title: "調査", minutes: 5,  bg: "p1_investigate", still: true, timerPos: "right", bgm: "investigate" },
     { type: "timer",  phase: "第1フェーズ", title: "議論", minutes: 20, bg: "p1_discuss", still: true, bgm: "discuss" },
     // 5. 第2フェーズ（1階）
-    { type: "loop",   phase: "第2フェーズ", title: "イベント", bg: "to_first_floor", bgOnce: true, still: true, bgm: "idle", showTitle: true,   // 2階→1階へ下りるムービーを1回流して、1階の絵で止まってから
+    { type: "loop",   phase: "第2フェーズ", title: "イベント", bg: "p2_event", bgOnce: true, still: true, brightness: 1, bgm: "idle", showTitle: true,   // 2階→1階へ下りるムービーを1回流して、暗転してから
       // ムービーのあとに流す文章。指令書を第1フェーズで読んだかどうかで変わる（1つが1画面。空のあいだは題だけ出す）
       scriptByLetter: {
         readInPhase1: [],      // 第1フェーズで指令書を読んだとき
